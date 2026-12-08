@@ -93,6 +93,60 @@ ong_tsdb_server
 ```
 Both are equivalent
 
+### Run with Docker Compose or Podman Compose
+
+The repository includes a `Dockerfile` and a Compose file. Configuration stays
+in YAML, next to the Compose file, and database files persist in `./data`.
+
+1. Copy the sample configuration and replace its example tokens with secrets:
+
+   ```shell
+   cp ong_tsdb.yml.example ong_tsdb.yml
+   ```
+
+2. Ensure `ong_tsdb.yml` has `BASE_DIR: /data`, `host: 0.0.0.0`, and
+   `port: 5000`. The sample file already has these values.
+3. Before cutover, back up the current `BASE_DIR` and stop the Supervisor
+   process. Copy the existing database contents into `./data`, or change the
+   `./data` bind mount in Compose to point at the current data directory. Do
+   not run the old process and the container against the same files at once.
+4. Build and start the service:
+
+   ```shell
+   docker compose up -d --build
+   ```
+
+   The service publishes port 5000 on `127.0.0.1` by default and includes a
+   health check for the unauthenticated `/` endpoint. To make it reachable
+   from other machines, change the Compose port mapping from
+   `127.0.0.1:5000:5000` to `5000:5000` and protect the service appropriately.
+
+The Compose file mounts the directory containing itself at `/config`
+read-only, and sets `ONG_CONFIG_PATH=/config`. This lets `ong_tsdb.yml` stay
+beside the Compose file. It separately mounts `./data` at `/data` for
+persistent database files. The process runs as UID/GID 1000; make sure the
+host's `data` directory is writable by that user.
+
+For rootless Podman, use the included user-namespace override:
+
+```shell
+podman-compose --in-pod false -f docker-compose.yml -f docker-compose.podman.yml up -d --build
+```
+
+The override uses Podman's `keep-id` mapping so the container's UID 1000 can
+write to a data directory owned by the invoking host user (UID 1000). If using
+a different host UID, adjust the image user accordingly. Check the service and
+logs with:
+
+```shell
+podman-compose --in-pod false -f docker-compose.yml -f docker-compose.podman.yml ps
+podman-compose --in-pod false -f docker-compose.yml -f docker-compose.podman.yml logs -f
+```
+
+For rootless Podman to start containers after a host reboot, the user's systemd
+manager must be available; enable lingering for that user or manage the
+container with a systemd user unit/Quadlet.
+
 ### Create server and run it (in google colab)
 This section explains how to create a persistent server in google colab that persists data in google drive.
 
@@ -422,6 +476,12 @@ can be removed with a simple
 `find BASE_DIR -name "*.corrupt.bak" -delete`.
 
 ## Changelog
+
+### 0.9.4
+
+- **deploy**: add a Docker image and Compose deployment with persistent
+  host-mounted data, YAML configuration mounted read-only, and a health check.
+  Include a Podman Compose override for rootless `keep-id` user namespaces.
 
 ### 0.9.3
 Restores the corruption-resilience feature set that the 0.9.0 release

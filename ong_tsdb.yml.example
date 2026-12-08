@@ -1,0 +1,9 @@
+ong_tsdb:
+  BASE_DIR: /data
+  host: 0.0.0.0
+  port: 5000
+  url: http://localhost:5000
+  admin_token: replace_with_a_long_random_admin_token
+  read_token: replace_with_a_long_random_read_token
+  write_token: replace_with_a_long_random_write_token
+  uncompressed_chunks: 10

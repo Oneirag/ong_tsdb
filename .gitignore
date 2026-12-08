@@ -10,3 +10,5 @@ dist/
 .venv/
 venv/
 .ci-config/
+ong_tsdb.yml
+/data/

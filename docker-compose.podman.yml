@@ -1,0 +1,3 @@
+services:
+  ong-tsdb:
+    userns_mode: keep-id
